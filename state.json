@@ -1888,12 +1888,12 @@
   },
   "next": null,
   "previousActive": null,
-  "generatedAt": "2026-12-20T15:45:11Z",
-  "lastSourceCheckAt": "2026-12-20T15:45:11Z",
-  "lastSuccessfulSourceCheckAt": "2026-12-20T15:45:11Z",
+  "generatedAt": "2026-12-20T15:46:52Z",
+  "lastSourceCheckAt": "2026-12-20T15:46:52Z",
+  "lastSuccessfulSourceCheckAt": "2026-12-20T15:46:52Z",
   "lastSourceError": null,
-  "status": "ACTIVE_CREATED",
+  "status": "ACTIVE_UNCHANGED",
   "sourceStatus": "OK",
-  "message": "Сохранено расписание на будущую неделю 21.12.2026–26.12.2026. Групп: 12, занятий: 124.",
+  "message": "Расписание без изменений.",
   "diagnostics": []
 }
