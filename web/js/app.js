@@ -1302,12 +1302,15 @@ function registerServiceWorker() {
     .register('./sw.js', { scope: './' })
     .then((reg) => {
       state.swRegistration = reg;
-      if (reg.waiting && navigator.serviceWorker.controller) showSwUpdate(reg.waiting);
+      // Обновление — это новый работник, который ждёт за уже активным старым.
+      // При первой установке активного работника ещё нет, и clients.claim не
+      // должен выглядеть как обновление (гонка событий в WebKit).
+      if (reg.waiting && reg.active && reg.active !== reg.waiting) showSwUpdate(reg.waiting);
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;
         if (!nw) return;
         nw.addEventListener('statechange', () => {
-          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+          if (nw.state === 'installed' && reg.waiting === nw && reg.active && reg.active !== nw) {
             showSwUpdate(nw);
           }
         });
