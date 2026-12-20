@@ -1,0 +1,30 @@
+# Зависимости и результаты тестов
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+.pytest_cache/
+__pycache__/
+*.pyc
+.venv/
+
+# Сборка и локальное состояние конвейера
+dist/
+.state/
+
+# Секреты, ключи подписи, исходники задания и реальные PDF
+.secrets/
+*.keystore
+*.jks
+*.p12
+.env
+.env.*
+reference/
+*.log
+
+# ОС
+.DS_Store
+Thumbs.db
+
+# Внутренние заметки проекта (не для публичного репозитория)
+PROJECT.md

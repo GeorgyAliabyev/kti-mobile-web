@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>КТИ Мобайл — расписание занятий</title>
+  <meta name="description" content="Доступное расписание занятий Калачёвского техникума-интерната для iPhone, Android и компьютера.">
+  <meta name="theme-color" content="#0b4fc4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="КТИ Мобайл">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+  <div class="page">
+    <header class="app-header">
+      <div class="header-text">
+        <p class="app-kicker">Расписание занятий</p>
+        <h1 id="app-title">КТИ Мобайл</h1>
+      </div>
+      <nav class="header-nav" aria-label="Разделы приложения">
+        <button id="nav-app" type="button" class="nav-button" hidden>Расписание</button>
+        <button id="nav-settings" type="button" class="nav-button" hidden>Настройки</button>
+      </nav>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <p id="sw-update-notice" class="notice update-notice" role="status" hidden>
+        <span>Доступно обновление приложения.</span>
+        <button id="sw-update-button" type="button">Обновить приложение</button>
+      </p>
+
+      <section id="view-loading" class="view" aria-labelledby="loading-title">
+        <h2 id="loading-title" tabindex="-1">Загрузка расписания</h2>
+        <p>Пожалуйста, подождите…</p>
+      </section>
+
+      <section id="view-disclaimer" class="view" aria-labelledby="disclaimer-title" hidden tabindex="-1">
+        <h2 id="disclaimer-title" tabindex="-1">Важно знать перед началом</h2>
+        <div id="disclaimer-body" class="card"></div>
+        <div class="actions">
+          <button id="disclaimer-accept" type="button" class="primary">Принимаю, продолжить</button>
+        </div>
+      </section>
+
+      <section id="view-wizard" class="view" aria-labelledby="wizard-title" hidden tabindex="-1">
+        <h2 id="wizard-title" tabindex="-1">Настройка группы</h2>
+        <p id="wizard-progress" class="muted"></p>
+        <p id="wizard-notice" class="notice info" hidden></p>
+        <div id="wizard-content"></div>
+        <p id="wizard-error" class="error-message" role="alert" hidden></p>
+        <div id="wizard-actions" class="actions"></div>
+      </section>
+
+      <section id="view-app" class="view" hidden tabindex="-1" aria-labelledby="app-view-title">
+        <h2 id="app-view-title" class="visually-hidden" tabindex="-1">Расписание</h2>
+
+        <div id="app-empty" class="card empty-card" hidden>
+          <h3 id="empty-title">Расписание пока недоступно</h3>
+          <p id="empty-text"></p>
+          <div class="actions">
+            <button id="empty-retry" type="button" class="primary">Повторить</button>
+          </div>
+        </div>
+
+        <div id="app-main" hidden>
+          <div class="controls card">
+            <div class="field">
+              <label for="group-select">Учебная группа</label>
+              <select id="group-select"></select>
+            </div>
+            <fieldset class="mode-fieldset">
+              <legend>Режим показа</legend>
+              <div class="radio-row">
+                <label class="radio-label"><input type="radio" name="view-mode" value="live"> <span>Ближайшее / сегодня</span></label>
+                <label class="radio-label"><input type="radio" name="view-mode" value="week"> <span>Вся неделя</span></label>
+              </div>
+            </fieldset>
+            <div class="actions">
+              <button id="check-update" type="button">Проверить обновление</button>
+            </div>
+          </div>
+
+          <p id="update-message" class="notice status-message" role="status" aria-live="polite" hidden></p>
+
+          <div id="unknown-group-notice" class="notice warning" hidden>
+            <p id="unknown-group-text"></p>
+            <button id="unknown-group-setup" type="button">Настроить группу</button>
+          </div>
+
+          <div id="stale-notice" class="notice warning" hidden>
+            <p id="stale-text"></p>
+          </div>
+
+          <section id="status-section" class="status-block" aria-labelledby="status-title">
+            <h2 id="status-title">Состояние данных</h2>
+            <dl class="status-list">
+              <dt>Сеть</dt>
+              <dd id="status-network">—</dd>
+              <dt>Проверено устройством</dt>
+              <dd id="status-device-check">—</dd>
+              <dt>Последняя успешная проверка источника</dt>
+              <dd id="status-source-check">—</dd>
+              <dt>Последнее изменение занятий</dt>
+              <dd id="status-lessons-changed">—</dd>
+            </dl>
+            <p id="status-source" class="muted" hidden></p>
+            <p id="status-message" class="muted" hidden></p>
+          </section>
+
+          <div id="live-region-announce" class="visually-hidden" role="status" aria-live="polite"></div>
+
+          <section id="live-section" aria-labelledby="live-title">
+            <h2 id="live-title">Ближайшее занятие</h2>
+            <p id="live-future-note" class="notice info" hidden></p>
+            <div id="live-block" class="live-block"></div>
+            <p id="live-unknown-today" class="notice info" hidden></p>
+            <h2 id="today-title" hidden>Сегодня</h2>
+            <div id="today-list"></div>
+          </section>
+
+          <section id="week-section" aria-labelledby="week-title" hidden>
+            <h2 id="week-title"></h2>
+            <p id="week-future-note" class="notice info" hidden></p>
+            <div id="week-days"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="view-settings" class="view" hidden tabindex="-1" aria-labelledby="settings-title">
+        <h2 id="settings-title" tabindex="-1">Настройки</h2>
+        <div class="actions">
+          <button id="settings-back" type="button">← К расписанию</button>
+        </div>
+
+        <section class="card" aria-labelledby="theme-title">
+          <h3 id="theme-title">Оформление</h3>
+          <fieldset class="theme-fieldset">
+            <legend class="visually-hidden">Тема оформления</legend>
+            <label class="radio-label"><input type="radio" name="theme" value="system"> <span>Как в системе</span></label>
+            <label class="radio-label"><input type="radio" name="theme" value="light"> <span>Светлая</span></label>
+            <label class="radio-label"><input type="radio" name="theme" value="dark"> <span>Тёмная</span></label>
+          </fieldset>
+        </section>
+
+        <section class="card" aria-labelledby="group-settings-title">
+          <h3 id="group-settings-title">Группа</h3>
+          <p id="settings-group-line">Текущая группа: —</p>
+          <div class="actions">
+            <button id="settings-wizard" type="button">Настроить группу заново</button>
+          </div>
+        </section>
+
+        <section class="card" id="about" aria-labelledby="about-title">
+          <h3 id="about-title">О приложении</h3>
+          <p><strong>КТИ Мобайл</strong> — веб-версия 1.0.0. Независимое неофициальное приложение для просмотра расписания занятий.</p>
+          <p>Данные публикуются автоматически из открытого PDF на официальном сайте техникума. Сайт проверяется примерно каждые 15 минут; возможна задержка, приложение не обещает обновление в реальном времени.</p>
+          <p><a href="https://kalachteh.ru/raspisanie" target="_blank" rel="noopener noreferrer">Официальное расписание на сайте техникума</a></p>
+          <h4>Установка на iPhone</h4>
+          <p>Откройте эту страницу в Safari, нажмите «Поделиться», выберите «На экран „Домой“» и откройте приложение с экрана «Домой». После первой загрузки расписание сохраняется на устройстве и доступно без интернета. iOS может очистить локальные данные приложения — тогда понадобится снова открыть страницу с интернетом.</p>
+          <h4>Конфиденциальность</h4>
+          <p>Приложение не требует аккаунта, не содержит аналитики и рекламы, не передаёт данные третьим лицам. Настройки и расписание хранятся только на вашем устройстве.</p>
+        </section>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>Неофициальное приложение. Официальное расписание — на сайте техникума.</p>
+    </footer>
+  </div>
+
+  <dialog id="lesson-dialog" aria-labelledby="lesson-dialog-title">
+    <h2 id="lesson-dialog-title" tabindex="-1"></h2>
+    <div id="lesson-dialog-body"></div>
+    <div class="actions">
+      <button id="lesson-dialog-close" type="button" class="primary">Закрыть</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://georgyaliabyev.github.io/kti-mobile-web/schema/schedule.schema.json",
+  "title": "КТИ Мобайл WEB — опубликованное расписание",
+  "description": "Контракт данных schedule.json (schemaVersion 1). Время в ISO 8601 UTC; даты и пары — по московскому времени (Europe/Moscow).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "parserVersion",
+    "sourceUrl",
+    "timezone",
+    "generatedAt",
+    "lastSourceCheckAt",
+    "lastSuccessfulSourceCheckAt",
+    "status",
+    "sourceStatus",
+    "message",
+    "diagnostics",
+    "active",
+    "next"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "parserVersion": { "type": "string", "minLength": 1, "maxLength": 32 },
+    "sourceUrl": { "type": "string", "pattern": "^https://" },
+    "timezone": { "const": "Europe/Moscow" },
+    "generatedAt": { "$ref": "#/$defs/isoUtc" },
+    "lastSourceCheckAt": { "$ref": "#/$defs/isoUtc" },
+    "lastSuccessfulSourceCheckAt": { "$ref": "#/$defs/isoOrNull" },
+    "status": {
+      "enum": [
+        "ACTIVE_CREATED",
+        "ACTIVE_REPLACED",
+        "ACTIVE_UNCHANGED",
+        "NEXT_SAVED",
+        "NEXT_REPLACED",
+        "NEXT_UNCHANGED",
+        "STALE_IGNORED",
+        "PROMOTED",
+        "SOURCE_ERROR",
+        "REJECTED",
+        "NO_DATA"
+      ]
+    },
+    "sourceStatus": { "enum": ["OK", "ERROR"] },
+    "message": { "type": "string", "maxLength": 600 },
+    "diagnostics": { "type": "array", "items": { "type": "string", "maxLength": 300 }, "maxItems": 30 },
+    "active": { "oneOf": [{ "$ref": "#/$defs/week" }, { "type": "null" }] },
+    "next": { "oneOf": [{ "$ref": "#/$defs/week" }, { "type": "null" }] }
+  },
+  "$defs": {
+    "isoUtc": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+    },
+    "isoOrNull": {
+      "oneOf": [{ "$ref": "#/$defs/isoUtc" }, { "type": "null" }]
+    },
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "time": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "week": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["weekStart", "weekEnd", "pdfSha256", "semanticSha256", "changedAt", "groups", "entries"],
+      "properties": {
+        "weekStart": { "$ref": "#/$defs/date" },
+        "weekEnd": { "$ref": "#/$defs/date" },
+        "pdfSha256": { "$ref": "#/$defs/sha256" },
+        "semanticSha256": { "$ref": "#/$defs/sha256" },
+        "changedAt": { "$ref": "#/$defs/isoUtc" },
+        "groups": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 40 }
+        },
+        "entries": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1000,
+          "items": { "$ref": "#/$defs/entry" }
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entryId",
+        "groupName",
+        "date",
+        "dayIndex",
+        "dayName",
+        "lessonNumber",
+        "startTime",
+        "endTime",
+        "timeOriginal",
+        "subject",
+        "room",
+        "teacher",
+        "subgroup"
+      ],
+      "properties": {
+        "entryId": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "groupName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "date": { "$ref": "#/$defs/date" },
+        "dayIndex": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "dayName": { "enum": ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"] },
+        "lessonNumber": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "startTime": { "oneOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }] },
+        "endTime": { "oneOf": [{ "$ref": "#/$defs/time" }, { "type": "null" }] },
+        "timeOriginal": { "type": "string", "maxLength": 40 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "room": { "type": "string", "maxLength": 80 },
+        "teacher": { "type": "string", "maxLength": 200 },
+        "subgroup": { "type": "string", "maxLength": 20 }
+      }
+    }
+  }
+}

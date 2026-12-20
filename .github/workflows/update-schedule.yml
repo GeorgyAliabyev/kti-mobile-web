@@ -1,0 +1,106 @@
+name: Update schedule and deploy Pages
+
+on:
+  schedule:
+    # Каждые 15 минут: минуты 7, 22, 37, 52 (UTC; в MSK минуты те же).
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: kti-pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  update-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        run: python3 -m pip install -r requirements.txt
+
+      - name: Load pipeline state from pipeline-state branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .state
+          if git fetch --depth=1 origin pipeline-state:refs/remotes/origin/pipeline-state 2>/dev/null; then
+            git show refs/remotes/origin/pipeline-state:state.json > .state/state.json
+            echo "Состояние загружено из ветки pipeline-state"
+          else
+            echo "Ветка pipeline-state ещё не создана — первый запуск"
+          fi
+
+      - name: Fetch PDF, parse and publish JSON
+        run: |
+          PYTHONPATH="$PWD/parser" python3 -P -m kti_schedule.pipeline \
+            --state .state/state.json \
+            --out public/schedule.json \
+            --progress-interval 30
+
+      - name: Save pipeline state to pipeline-state branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -rf .state-wt
+          if git show-ref --verify --quiet refs/remotes/origin/pipeline-state; then
+            git fetch --depth=1 origin pipeline-state
+            git worktree add -B pipeline-state .state-wt refs/remotes/origin/pipeline-state
+          else
+            git worktree add --detach .state-wt HEAD
+            git -C .state-wt checkout --orphan pipeline-state
+            git -C .state-wt rm -rf . --ignore-unmatch
+            git -C .state-wt clean -fd
+          fi
+          cp .state/state.json .state-wt/state.json
+          git -C .state-wt add state.json
+          if git -C .state-wt diff --cached --quiet; then
+            echo "Состояние не изменилось"
+          else
+            git -C .state-wt commit -m "state: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            git -C .state-wt push origin pipeline-state
+          fi
+          git worktree remove --force .state-wt
+
+      - name: Build dist
+        run: python3 -P tools/build.py
+
+      - name: Verify published JSON
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          from pathlib import Path
+          doc = json.loads(Path("dist/schedule.json").read_text(encoding="utf-8"))
+          assert doc.get("schemaVersion") == 1, doc.get("schemaVersion")
+          assert doc.get("timezone") == "Europe/Moscow"
+          print(f"[КТИ] dist/schedule.json: статус {doc.get('status')}, проверка источника {doc.get('lastSourceCheckAt')}")
+          print(f"[КТИ] сообщение: {doc.get('message')}")
+          PY
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

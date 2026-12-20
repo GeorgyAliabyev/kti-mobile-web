@@ -1,0 +1,18 @@
+{
+  "name": "kti-mobile-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "КТИ Мобайл WEB — доступное PWA-расписание занятий (исходники и тесты)",
+  "license": "MIT",
+  "scripts": {
+    "test:web": "node --test web/tests/*.test.mjs",
+    "test:e2e": "playwright test",
+    "build": "python3 -P tools/build.py",
+    "serve": "python3 -P tools/serve.py"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1"
+  }
+}
