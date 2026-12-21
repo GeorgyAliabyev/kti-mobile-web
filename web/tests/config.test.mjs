@@ -49,7 +49,7 @@ test('специальности фильтруются по курсу', () => 
 });
 
 test('константы конфигурации', () => {
-  assert.equal(APP_VERSION, '1.0.0');
+  assert.equal(APP_VERSION, '1.0.1');
   assert.equal(TIMEZONE, 'Europe/Moscow');
   assert.equal(MSK_OFFSET_MINUTES, 180);
 });

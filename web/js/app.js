@@ -30,9 +30,9 @@ import {
   floorInfo,
   subgroupLabel,
   subjectWithSubgroup,
-  roomText,
-  teacherText,
   entryTimeRange,
+  entryStartMs,
+  entryEndMs,
   runningMinutes,
   liveStateKey,
   isoTimestamp,
@@ -80,6 +80,7 @@ const state = {
   checker: null,
   checkingCount: 0,
   dialogTrigger: null,
+  dialogLiveEntry: null,
   swWaiting: null,
   swUpdateRequested: false,
   swRegistration: null,
@@ -668,10 +669,11 @@ function renderEmpty() {
 
 // ---------- Основной экран ----------
 
-function syncModeRadios() {
-  document.querySelectorAll('input[name="view-mode"]').forEach((r) => {
-    r.checked = r.value === state.settings.mode;
-  });
+function syncModeToggle() {
+  const btn = $('mode-toggle');
+  if (!btn) return;
+  const week = state.settings.mode === 'week';
+  btn.setAttribute('aria-pressed', week ? 'true' : 'false');
 }
 
 function renderGroupSelect(groups, selected) {
@@ -716,7 +718,7 @@ function renderStaleNotice(eff) {
 
 function renderApp() {
   const now = new Date();
-  syncModeRadios();
+  syncModeToggle();
   renderStatus();
   renderUpdateMessage();
   if (!hasRenderableData()) {
@@ -773,16 +775,29 @@ function renderApp() {
 
 // ---------- Неделя ----------
 
+function appendLessonSummary(btn, entry) {
+  btn.appendChild(el('span', 'lesson-number', `Пара ${entry.lessonNumber}`));
+  btn.appendChild(document.createTextNode(' '));
+  btn.appendChild(el('span', 'lesson-subject', subjectWithSubgroup(entry)));
+  btn.appendChild(document.createTextNode(' '));
+  btn.appendChild(el('span', 'lesson-time', entryTimeRange(entry)));
+}
+
 function createLessonButton(entry) {
   const btn = el('button', 'lesson-card');
   btn.type = 'button';
   btn.setAttribute('aria-haspopup', 'dialog');
-  btn.appendChild(el('span', 'lesson-head', `Пара ${entry.lessonNumber} · ${entryTimeRange(entry)}`));
-  btn.appendChild(el('span', 'lesson-subject', subjectWithSubgroup(entry)));
-  btn.appendChild(
-    el('span', 'lesson-meta', `${roomText(entry)} · ${teacherText(entry)}`),
-  );
+  appendLessonSummary(btn, entry);
   btn.addEventListener('click', () => openLessonDialog(entry, btn));
+  return btn;
+}
+
+function createLiveLessonButton(entry) {
+  const btn = el('button', 'live-lesson lesson-card');
+  btn.type = 'button';
+  btn.setAttribute('aria-haspopup', 'dialog');
+  appendLessonSummary(btn, entry);
+  btn.addEventListener('click', () => openLessonDialog(entry, btn, { live: true }));
   return btn;
 }
 
@@ -833,16 +848,35 @@ function renderWeekSection(eff, group) {
 
 // ---------- Живой блок ----------
 
-function buildUnknownLesson(entry, todayKey) {
-  const art = el('article', 'live-lesson');
-  art.appendChild(el('h3', '', subjectWithSubgroup(entry)));
-  const dayLine = entry.date === todayKey ? 'Сегодня' : formatDayHeading(entry.date);
-  art.appendChild(el('p', 'live-time', `${dayLine}, пара ${entry.lessonNumber}`));
-  art.appendChild(el('p', '', roomText(entry)));
-  const fl = floorInfo(entry.room);
-  if (fl.text) art.appendChild(el('p', '', fl.text));
-  art.appendChild(el('p', '', teacherText(entry)));
-  return art;
+function buildCurrentDynamics(item, nowMs) {
+  const e = item.entry;
+  const mins = runningMinutes(item.startMs, nowMs);
+  const line = el('p', 'live-countdown');
+  line.setAttribute('aria-hidden', 'true');
+  line.appendChild(document.createTextNode('Идёт уже '));
+  const runSpan = el('span', '', `${mins} ${minutesWord(mins)}`);
+  runSpan.dataset.dyn = 'running';
+  runSpan.dataset.entry = e.entryId;
+  line.appendChild(runSpan);
+  line.appendChild(document.createTextNode(`. Закончится в ${e.endTime}, осталось `));
+  const remSpan = el('span', '', formatRemaining(item.endMs - nowMs));
+  remSpan.dataset.dyn = 'remaining';
+  remSpan.dataset.entry = e.entryId;
+  line.appendChild(remSpan);
+  line.appendChild(document.createTextNode('.'));
+  return line;
+}
+
+function buildNextDynamics(entry, startsAt, nowMs) {
+  const line = el('p', 'live-countdown');
+  line.setAttribute('aria-hidden', 'true');
+  line.appendChild(document.createTextNode('До начала: '));
+  const span = el('span', '', formatCountdown(startsAt - nowMs));
+  span.dataset.dyn = 'countdown';
+  span.dataset.entry = entry.entryId;
+  line.appendChild(span);
+  line.appendChild(document.createTextNode('.'));
+  return line;
 }
 
 function renderLiveBlock(live, now, todayKey) {
@@ -852,92 +886,19 @@ function renderLiveBlock(live, now, todayKey) {
   const nowMs = now.getTime();
 
   if (live.kind === 'current') {
-    block.appendChild(
-      el(
-        'p',
-        'live-lead',
-        live.current.length > 1 ? 'Сейчас у вас идут занятия:' : 'Сейчас у вас идёт занятие:',
-      ),
-    );
     for (const item of live.current) {
-      const e = item.entry;
-      const art = el('article', 'live-lesson');
-      art.appendChild(el('h3', '', subjectWithSubgroup(e)));
-      art.appendChild(el('p', 'live-time', `Пара ${e.lessonNumber}, ${entryTimeRange(e)}`));
-
-      const mins = runningMinutes(item.startMs, nowMs);
-      const runP = el('p', '');
-      runP.appendChild(document.createTextNode('Идёт уже '));
-      const runSpan = el('span', '', `${mins} ${minutesWord(mins)}`);
-      runSpan.dataset.dyn = 'running';
-      runSpan.dataset.entry = e.entryId;
-      runP.appendChild(runSpan);
-      runP.appendChild(document.createTextNode('.'));
-      art.appendChild(runP);
-
-      const endP = el('p', '');
-      endP.appendChild(document.createTextNode(`Закончится в ${e.endTime}, осталось `));
-      const remSpan = el('span', '', formatRemaining(item.endMs - nowMs));
-      remSpan.dataset.dyn = 'remaining';
-      remSpan.dataset.entry = e.entryId;
-      endP.appendChild(remSpan);
-      endP.appendChild(document.createTextNode('.'));
-      art.appendChild(endP);
-
-      art.appendChild(el('p', '', roomText(e)));
-      const fl = floorInfo(e.room);
-      if (fl.text) art.appendChild(el('p', '', fl.text));
-      art.appendChild(el('p', '', teacherText(e)));
-      block.appendChild(art);
+      block.appendChild(createLiveLessonButton(item.entry));
+      block.appendChild(buildCurrentDynamics(item, nowMs));
     }
   } else if (live.kind === 'next') {
-    if (live.next.length > 1) {
-      block.appendChild(el('p', 'live-lead', 'Ближайшие занятия:'));
-    }
     for (const item of live.next) {
-      const e = item.entry;
-      const art = el('article', 'live-lesson');
-      art.appendChild(el('h3', '', subjectWithSubgroup(e)));
-      const dayLine = e.date === todayKey ? 'Сегодня' : formatDayHeading(e.date);
-      art.appendChild(
-        el('p', 'live-time', `${dayLine}, пара ${e.lessonNumber}, ${entryTimeRange(e)}`),
-      );
-
-      const cdP = el('p', 'live-countdown');
-      cdP.appendChild(document.createTextNode('До начала: '));
-      const span = el('span', '', formatCountdown(live.startsAt - nowMs));
-      span.dataset.dyn = 'countdown';
-      span.dataset.entry = e.entryId;
-      cdP.appendChild(span);
-      cdP.appendChild(document.createTextNode('.'));
-      art.appendChild(cdP);
-
-      art.appendChild(el('p', '', roomText(e)));
-      const fl = floorInfo(e.room);
-      if (fl.text) art.appendChild(el('p', '', fl.text));
-      art.appendChild(el('p', '', teacherText(e)));
-      block.appendChild(art);
+      block.appendChild(createLiveLessonButton(item.entry));
+      block.appendChild(buildNextDynamics(item.entry, live.startsAt, nowMs));
     }
   } else if (live.kind === 'unknown-today') {
-    block.appendChild(
-      el('p', 'live-lead', 'Сегодня есть занятие, время которого не указано:'),
-    );
-    block.appendChild(
-      el('p', '', 'Время начала и окончания неизвестно, поэтому обратный отсчёт не показывается.'),
-    );
-    for (const e of live.unknownToday) block.appendChild(buildUnknownLesson(e, todayKey));
+    for (const e of live.unknownToday) block.appendChild(createLiveLessonButton(e));
   } else if (live.kind === 'unknown-future') {
-    block.appendChild(
-      el(
-        'p',
-        'live-lead',
-        `Ближайший учебный день — ${formatDayHeading(live.unknownDate)}; есть занятие, время которого не указано:`,
-      ),
-    );
-    block.appendChild(
-      el('p', '', 'Время начала и окончания неизвестно, поэтому обратный отсчёт не показывается.'),
-    );
-    for (const e of live.unknownLessons) block.appendChild(buildUnknownLesson(e, todayKey));
+    for (const e of live.unknownLessons) block.appendChild(createLiveLessonButton(e));
   } else {
     block.classList.add('is-empty');
     block.appendChild(
@@ -966,7 +927,7 @@ function renderUnknownToday(live) {
   }
 }
 
-function renderTodayList(eff, group, todayKey) {
+function renderTodayList(eff, group, todayKey, excludeIds) {
   const title = $('today-title');
   const container = $('today-list');
   clear(container);
@@ -974,6 +935,15 @@ function renderTodayList(eff, group, todayKey) {
   let entries = [];
   if (primary && primary.weekStart <= todayKey && todayKey <= primary.weekEnd) {
     entries = entriesForGroup(primary, group).filter((e) => e.date === todayKey);
+  }
+  if (entries.length > 0 && excludeIds && excludeIds.size > 0) {
+    const remaining = entries.filter((e) => !excludeIds.has(e.entryId));
+    if (remaining.length === 0) {
+      title.textContent = '';
+      title.hidden = true;
+      return;
+    }
+    entries = remaining;
   }
   const heading = formatDayHeading(todayKey);
   title.textContent = `Сегодня: ${heading.charAt(0).toLowerCase()}${heading.slice(1)}`;
@@ -1047,21 +1017,40 @@ function renderLiveSection(now, { fromTick = false } = {}) {
     futureNote.hidden = true;
   }
 
-  const titleMap = {
-    current: 'Сейчас',
-    next: 'Следующее занятие',
-    'unknown-today': 'Время занятия не указано',
-    'unknown-future': 'Время занятия не указано',
-    none: 'Занятия',
-  };
-  $('live-title').textContent = titleMap[live.kind] || 'Ближайшее занятие';
+  let liveTitle = 'Ближайшее занятие';
+  if (live.kind === 'current') {
+    liveTitle = live.current.length > 1 ? 'Сейчас идут занятия' : 'Сейчас идёт занятие';
+  } else if (live.kind === 'next') {
+    const first = live.next[0];
+    const daySuffix =
+      first && first.entry.date !== todayKey
+        ? ` — ${formatDayHeading(first.entry.date)}`
+        : '';
+    liveTitle = `Следующее занятие${daySuffix}`;
+  } else if (live.kind === 'unknown-today') {
+    liveTitle = 'Время занятия не указано';
+  } else if (live.kind === 'unknown-future') {
+    liveTitle = `Время занятия не указано — ${formatDayHeading(live.unknownDate)}`;
+  } else if (live.kind === 'none') {
+    liveTitle = 'Занятия';
+  }
+  $('live-title').textContent = liveTitle;
 
   renderLiveBlock(live, now, todayKey);
   renderUnknownToday(live);
+  const shownIds = new Set();
+  if (live.kind === 'current') {
+    live.current.forEach((t) => shownIds.add(t.entry.entryId));
+  } else if (live.kind === 'next') {
+    live.next.forEach((t) => shownIds.add(t.entry.entryId));
+  } else if (live.kind === 'unknown-today') {
+    live.unknownToday.forEach((e) => shownIds.add(e.entryId));
+  }
   if (!fromTick || state.renderedTodayKey !== todayKey || prevGroup !== group) {
-    renderTodayList(eff, group, todayKey);
+    renderTodayList(eff, group, todayKey, shownIds);
   }
   state.renderedTodayKey = todayKey;
+  updateDialogLive(now);
 
   const sameContext = prevGroup === group;
   const changed = prevKey !== null && prevKey !== key;
@@ -1082,7 +1071,6 @@ function renderLiveSection(now, { fromTick = false } = {}) {
 function updateLiveDynamics(live, now) {
   const block = $('live-block');
   const nodes = block.querySelectorAll('[data-dyn]');
-  if (!nodes.length) return;
   const nowMs = now.getTime();
   for (const node of nodes) {
     const kind = node.dataset.dyn;
@@ -1103,6 +1091,7 @@ function updateLiveDynamics(live, now) {
     }
     if (text !== null && node.textContent !== text) node.textContent = text;
   }
+  updateDialogLive(now);
 }
 
 function tickLive() {
@@ -1133,9 +1122,31 @@ function tickLive() {
 
 // ---------- Диалог занятия ----------
 
-function openLessonDialog(entry, trigger) {
+function dialogLiveText(entry, nowMs) {
+  const startMs = entryStartMs(entry);
+  const endMs = entryEndMs(entry);
+  if (startMs === null || endMs === null) return '';
+  if (nowMs >= endMs) return `Занятие закончилось в ${entry.endTime}.`;
+  if (nowMs >= startMs) {
+    const m = runningMinutes(startMs, nowMs);
+    return `Идёт уже ${m} ${minutesWord(m)}. Закончится в ${entry.endTime}, осталось ${formatRemaining(endMs - nowMs)}.`;
+  }
+  return `До начала: ${formatCountdown(startMs - nowMs)}.`;
+}
+
+function updateDialogLive(now) {
+  const entry = state.dialogLiveEntry;
+  if (!entry) return;
+  const node = document.querySelector('#lesson-dialog [data-dialog-live]');
+  if (!node) return;
+  const text = dialogLiveText(entry, now.getTime());
+  if (node.textContent !== text) node.textContent = text;
+}
+
+function openLessonDialog(entry, trigger, { live = false } = {}) {
   const dialog = $('lesson-dialog');
   state.dialogTrigger = trigger || null;
+  state.dialogLiveEntry = live ? entry : null;
   $('lesson-dialog-title').textContent = subjectWithSubgroup(entry);
   const body = $('lesson-dialog-body');
   clear(body);
@@ -1166,6 +1177,11 @@ function openLessonDialog(entry, trigger) {
     body.appendChild(
       el('p', 'muted', 'В расписании не указано время начала и окончания занятия.'),
     );
+  } else if (state.dialogLiveEntry) {
+    const liveLine = el('p', 'live-countdown');
+    liveLine.dataset.dialogLive = '1';
+    liveLine.textContent = dialogLiveText(entry, Date.now());
+    body.appendChild(liveLine);
   }
   if (typeof dialog.showModal === 'function') {
     if (dialog.open) dialog.close();
@@ -1360,14 +1376,11 @@ function bindEvents() {
     renderApp();
   });
 
-  document.querySelectorAll('input[name="view-mode"]').forEach((input) => {
-    input.addEventListener('change', () => {
-      if (!input.checked) return;
-      state.settings.mode = input.value === 'week' ? 'week' : 'live';
-      saveSettings(state.settings);
-      state.renderedLiveKey = null;
-      renderApp();
-    });
+  $('mode-toggle').addEventListener('click', () => {
+    state.settings.mode = state.settings.mode === 'week' ? 'live' : 'week';
+    saveSettings(state.settings);
+    state.renderedLiveKey = null;
+    renderApp();
   });
 
   document.querySelectorAll('input[name="theme"]').forEach((input) => {
@@ -1390,6 +1403,7 @@ function bindEvents() {
   dialog.addEventListener('close', () => {
     const trigger = state.dialogTrigger;
     state.dialogTrigger = null;
+    state.dialogLiveEntry = null;
     if (trigger && trigger.isConnected) {
       try {
         trigger.focus();

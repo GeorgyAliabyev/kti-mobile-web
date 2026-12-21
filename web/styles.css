@@ -248,6 +248,16 @@ main:focus-visible {
   gap: 0.9rem;
 }
 
+.mode-toggle {
+  width: 100%;
+  font-weight: 700;
+}
+
+.mode-toggle[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
 .field {
   display: grid;
   gap: 0.35rem;
@@ -408,9 +418,20 @@ legend {
   margin: 0 0 1.25rem;
 }
 
-.status-block h2 {
-  font-size: 1.05rem;
-  margin: 0 0 0.5rem;
+.status-block summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.status-block[open] summary {
+  margin-bottom: 0.4rem;
+}
+
+.status-block .actions {
+  margin-top: 0.6rem;
 }
 
 .status-list {
@@ -470,6 +491,27 @@ legend {
   padding-top: 0;
 }
 
+.live-lesson.lesson-card {
+  padding: 0.65rem 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.live-lesson.lesson-card:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.live-lesson.lesson-card:hover {
+  border-color: var(--border);
+}
+
+.live-lesson.lesson-card:hover .lesson-subject {
+  text-decoration: underline;
+}
+
 .live-lesson h3 {
   font-size: 1.35rem;
   margin-bottom: 0.35rem;
@@ -486,6 +528,14 @@ legend {
 
 .live-countdown {
   font-weight: 700;
+}
+
+.live-block .live-countdown {
+  margin: 0.2rem 0 0.75rem;
+}
+
+.live-block .live-countdown:last-child {
+  margin-bottom: 0;
 }
 
 .lesson-list {
@@ -514,20 +564,22 @@ legend {
   display: block;
 }
 
-.lesson-head {
+.lesson-number {
+  font-size: 0.95rem;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  color: var(--muted);
 }
 
 .lesson-subject {
-  margin-top: 0.15rem;
-  font-weight: 600;
+  margin-top: 0.1rem;
+  font-weight: 700;
+  font-size: 1.1rem;
 }
 
-.lesson-meta {
-  margin-top: 0.2rem;
-  color: var(--muted);
-  font-size: 0.95rem;
+.lesson-time {
+  margin-top: 0.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .day {

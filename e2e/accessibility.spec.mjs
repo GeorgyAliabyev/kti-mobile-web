@@ -74,11 +74,16 @@ test.describe('Доступность (автоматически: axe-core + с
       csp: true,
     });
 
-    await page.locator('input[name="view-mode"][value="week"]').check();
+    await page.locator('#status-details summary').click();
+    await expect(page.locator('#status-details')).toHaveAttribute('open', '');
+    await runAxe(page, 'состояние данных');
+    await page.locator('#status-details summary').click();
+
+    await page.locator('#mode-toggle').click();
     await expect(page.locator('#week-section')).toBeVisible();
     await runAxe(page, 'режим «Вся неделя»');
 
-    await page.getByRole('button', { name: /Пара 1 ·/ }).first().click();
+    await page.getByRole('button', { name: /Пара 1 / }).first().click();
     await expect(page.locator('#lesson-dialog')).toBeVisible();
     await runAxe(page, 'диалог занятия');
     await page.keyboard.press('Escape');
@@ -95,7 +100,7 @@ test.describe('Доступность (автоматически: axe-core + с
     await expect(page.locator('#view-app')).toBeVisible();
     await runAxe(page, 'вся неделя, тёмная тема');
 
-    await page.locator('input[name="view-mode"][value="live"]').check();
+    await page.locator('#mode-toggle').click();
     await expect(page.locator('#live-section')).toBeVisible();
     await runAxe(page, 'экран «Сейчас», тёмная тема');
   });

@@ -10,16 +10,33 @@ test.describe('Живой блок, ACTIVE/NEXT и неизвестное вре
     await page.goto('./');
 
     const block = page.locator('#live-block');
-    await expect(block).toContainText('Сейчас у вас идёт занятие');
-    await expect(block).toContainText('История');
-    await expect(block).toContainText('Пара 1, 08:40–10:05');
+    await expect(page.locator('#live-title')).toHaveText('Сейчас идёт занятие');
+    const liveBtn = block.getByRole('button', { name: 'Пара 1 История 08:40–10:05', exact: true });
+    await expect(liveBtn).toBeVisible();
+    await expect(liveBtn).toHaveAttribute('aria-haspopup', 'dialog');
+    await expect(liveBtn).toHaveText('Пара 1 История 08:40–10:05');
     await expect(block).toContainText('Идёт уже 42 минуты');
     await expect(block).toContainText('Закончится в 10:05, осталось 43 минуты');
-    await expect(block).toContainText('Кабинет 129');
-    await expect(block).toContainText('Этаж по номеру кабинета: 1');
-    await expect(block).toContainText('Шапкина А.А.');
-    await expect(page.locator('#live-title')).toHaveText('Сейчас');
+    // Счётчик времени вынесен из кнопки и скрыт от скринридера: он есть в диалоге пары.
+    await expect(block.locator('.live-countdown')).toHaveAttribute('aria-hidden', 'true');
+    // На главной — только номер пары, предмет и время; кабинет, этаж и преподаватель — в диалоге.
+    await expect(block).not.toContainText('Кабинет');
+    await expect(block).not.toContainText('Шапкина А.А.');
     await expect(page.locator('#today-title')).toContainText('Сегодня: понедельник, 21 декабря');
+    // Текущая пара не повторяется ещё раз в списке «Сегодня».
+    await expect(page.locator('#today-list')).not.toContainText('История');
+    await expect(page.locator('#today-list')).toContainText('ОАиП');
+
+    await liveBtn.click();
+    const dialog = page.locator('#lesson-dialog');
+    await expect(dialog).toBeVisible();
+    await expect(page.locator('#lesson-dialog-body')).toContainText('Кабинет');
+    await expect(page.locator('#lesson-dialog-body')).toContainText('129');
+    await expect(page.locator('#lesson-dialog-body')).toContainText('Этаж по номеру кабинета: 1');
+    await expect(page.locator('#lesson-dialog-body')).toContainText('Шапкина А.А.');
+    await expect(page.locator('#lesson-dialog-body')).toContainText('Идёт уже 42 минуты. Закончится в 10:05, осталось 43 минуты.');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
 
     // Ровно момент окончания первой пары: занятие уже закончилось, идёт перемена.
     await page.clock.setFixedTime(new Date('2026-12-21T07:05:00Z')); // 10:05 MSK
@@ -31,9 +48,8 @@ test.describe('Живой блок, ACTIVE/NEXT и неизвестное вре
 
     // Ровно начало второй пары.
     await page.clock.setFixedTime(new Date('2026-12-21T07:15:00Z')); // 10:15 MSK
-    await expect(block).toContainText('Сейчас у вас идёт занятие');
-    await expect(block).toContainText('ОАиП');
-    await expect(block).toContainText('Пара 2, 10:15–11:40');
+    await expect(page.locator('#live-title')).toHaveText('Сейчас идёт занятие');
+    await expect(block.getByRole('button', { name: 'Пара 2 ОАиП 10:15–11:40', exact: true })).toBeVisible();
     await expect(block).toContainText('Идёт уже 0 минут');
     await expect(page.locator('#live-region-announce')).toContainText('Сейчас идёт занятие: ОАиП до 11:40.');
   });
@@ -46,7 +62,7 @@ test.describe('Живой блок, ACTIVE/NEXT и неизвестное вре
     await expect(page.locator('#live-future-note')).toBeVisible();
     await expect(page.locator('#live-future-note')).toContainText('Показано расписание на будущую неделю 21.12.2026–26.12.2026');
     await expect(page.locator('#live-block')).toContainText('История');
-    await expect(page.locator('#live-block')).toContainText('Понедельник, 21 декабря');
+    await expect(page.locator('#live-title')).toContainText('Понедельник, 21 декабря');
     await expect(page.locator('#live-block')).toContainText('До начала:');
 
     // Воскресенье 27.12: активная неделя завершилась, NEXT нет — честно показываем устаревание.
@@ -79,16 +95,16 @@ test.describe('Живой блок, ACTIVE/NEXT и неизвестное вре
     await page.goto('./');
 
     const block = page.locator('#live-block');
-    await expect(block).toContainText('Сегодня есть занятие, время которого не указано');
-    await expect(block).toContainText('Физкультура');
-    await expect(block).toContainText('Время начала и окончания неизвестно');
+    await expect(page.locator('#live-title')).toHaveText('Время занятия не указано');
+    await expect(
+      block.getByRole('button', { name: 'Пара 2 Физкультура время не указано', exact: true }),
+    ).toBeVisible();
     await expect(block).not.toContainText('До начала:');
     await expect(block).not.toContainText('Идёт уже');
     await expect(block).not.toContainText('осталось');
-    await expect(page.locator('#live-title')).toHaveText('Время занятия не указано');
 
     // В диалоге занятия в режиме всей недели время явно «не указано».
-    await page.locator('input[name="view-mode"][value="week"]').check();
+    await page.locator('#mode-toggle').click();
     await page.getByRole('button', { name: /Физкультура/ }).click();
     await expect(page.locator('#lesson-dialog')).toBeVisible();
     await expect(page.locator('#lesson-dialog-body')).toContainText('не указано');
@@ -120,11 +136,17 @@ test.describe('Живой блок, ACTIVE/NEXT и неизвестное вре
     await page.goto('./');
 
     const block = page.locator('#live-block');
-    await expect(block).toContainText('Сейчас у вас идут занятия');
+    await expect(page.locator('#live-title')).toHaveText('Сейчас идут занятия');
     await expect(block).toContainText('Подгруппа 1: Основы права');
     await expect(block).toContainText('Подгруппа 2: Информатика');
-    await expect(block).toContainText('Кабинет 204');
-    await expect(block).toContainText('Кабинет 305');
+    await expect(block).not.toContainText('Кабинет');
+    await block.getByRole('button', { name: 'Пара 1 Подгруппа 1: Основы права 08:40–10:05', exact: true }).click();
+    await expect(page.locator('#lesson-dialog-body')).toContainText('Кабинет');
+    await expect(page.locator('#lesson-dialog-body')).toContainText('204');
+    await page.keyboard.press('Escape');
+    await block.getByRole('button', { name: 'Пара 1 Подгруппа 2: Информатика 08:40–10:05', exact: true }).click();
+    await expect(page.locator('#lesson-dialog-body')).toContainText('305');
+    await page.keyboard.press('Escape');
   });
 
   test('после последней пары в субботу клиент сам переключается на сохранённую NEXT', async ({ page }) => {
@@ -175,11 +197,11 @@ test.describe('Живой блок, ACTIVE/NEXT и неизвестное вре
 
     await expect(page.locator('#live-future-note')).toContainText('28.12.2026–02.01.2027');
     await expect(page.locator('#live-block')).toContainText('Русский язык');
-    await expect(page.locator('#live-block')).toContainText('Понедельник, 28 декабря');
+    await expect(page.locator('#live-title')).toContainText('Понедельник, 28 декабря');
     await expect(page.locator('#live-block')).toContainText('До начала:');
     await expect(page.locator('#status-lessons-changed')).toHaveText('20.12.2026, 12:00');
 
-    await page.locator('input[name="view-mode"][value="week"]').check();
+    await page.locator('#mode-toggle').click();
     await expect(page.locator('#week-title')).toHaveText('Будущая неделя: 28.12.2026–02.01.2027');
     await expect(page.locator('#week-days')).toContainText('Понедельник, 28 декабря');
   });

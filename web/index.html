@@ -21,7 +21,6 @@
   <div class="page">
     <header class="app-header">
       <div class="header-text">
-        <p class="app-kicker">Расписание занятий</p>
         <h1 id="app-title">КТИ Мобайл</h1>
       </div>
       <nav class="header-nav" aria-label="Разделы приложения">
@@ -72,19 +71,10 @@
         <div id="app-main" hidden>
           <div class="controls card">
             <div class="field">
-              <label for="group-select">Учебная группа</label>
-              <select id="group-select"></select>
+              <label for="group-select" aria-hidden="true">Учебная группа</label>
+              <select id="group-select" aria-label="Учебная группа"></select>
             </div>
-            <fieldset class="mode-fieldset">
-              <legend>Режим показа</legend>
-              <div class="radio-row">
-                <label class="radio-label"><input type="radio" name="view-mode" value="live"> <span>Ближайшее / сегодня</span></label>
-                <label class="radio-label"><input type="radio" name="view-mode" value="week"> <span>Вся неделя</span></label>
-              </div>
-            </fieldset>
-            <div class="actions">
-              <button id="check-update" type="button">Проверить обновление</button>
-            </div>
+            <button id="mode-toggle" type="button" class="mode-toggle" aria-pressed="false">Вся неделя</button>
           </div>
 
           <p id="update-message" class="notice status-message" role="status" aria-live="polite" hidden></p>
@@ -98,8 +88,8 @@
             <p id="stale-text"></p>
           </div>
 
-          <section id="status-section" class="status-block" aria-labelledby="status-title">
-            <h2 id="status-title">Состояние данных</h2>
+          <details id="status-details" class="status-block">
+            <summary>Состояние данных</summary>
             <dl class="status-list">
               <dt>Сеть</dt>
               <dd id="status-network">—</dd>
@@ -112,7 +102,10 @@
             </dl>
             <p id="status-source" class="muted" hidden></p>
             <p id="status-message" class="muted" hidden></p>
-          </section>
+            <div class="actions">
+              <button id="check-update" type="button">Проверить обновление</button>
+            </div>
+          </details>
 
           <div id="live-region-announce" class="visually-hidden" role="status" aria-live="polite"></div>
 
@@ -159,7 +152,7 @@
 
         <section class="card" id="about" aria-labelledby="about-title">
           <h3 id="about-title">О приложении</h3>
-          <p><strong>КТИ Мобайл</strong> — веб-версия 1.0.0. Независимое неофициальное приложение для просмотра расписания занятий.</p>
+          <p><strong>КТИ Мобайл</strong> — веб-версия 1.0.1. Независимое неофициальное приложение для просмотра расписания занятий.</p>
           <p>Данные публикуются автоматически из открытого PDF на официальном сайте техникума. Сайт проверяется примерно каждые 15 минут; возможна задержка, приложение не обещает обновление в реальном времени.</p>
           <p><a href="https://kalachteh.ru/raspisanie" target="_blank" rel="noopener noreferrer">Официальное расписание на сайте техникума</a></p>
           <h4>Установка на iPhone</h4>

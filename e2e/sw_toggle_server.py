@@ -20,7 +20,7 @@ class ToggleHandler(SimpleHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
         if path == "/sw.js" and self.marker and Path(self.marker).exists():
             source = (Path(self.directory) / "sw.js").read_text(encoding="utf-8")
-            body = source.replace("const SHELL_VERSION = '1.0.0';", "const SHELL_VERSION = '1.0.0-test2';", 1)
+            body = source.replace("const SHELL_VERSION = '1.0.1';", "const SHELL_VERSION = '1.0.1-test2';", 1)
             data = body.encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/javascript; charset=utf-8")

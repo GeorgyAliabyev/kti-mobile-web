@@ -17,12 +17,15 @@ test.describe('Интерфейс: неделя, диалог, клавиату�
     await expect(days.nth(0).locator('h3')).toHaveText('Понедельник, 21 декабря');
     await expect(days.nth(5).locator('h3')).toHaveText('Суббота, 26 декабря');
 
-    // Кнопка занятия — настоящая кнопка с aria-haspopup=dialog.
-    const lessonBtn = page.getByRole('button', { name: /Пара 1 · 08:40–10:05/ }).first();
+    // Кнопка занятия — одна кнопка с aria-haspopup=dialog и именем «Пара, предмет, время».
+    const lessonBtn = page.getByRole('button', { name: 'Пара 1 История 08:40–10:05', exact: true }).first();
     await expect(lessonBtn).toHaveAttribute('aria-haspopup', 'dialog');
     await expect(lessonBtn).toContainText('История');
-    await expect(lessonBtn).toContainText('Кабинет 129');
-    await expect(lessonBtn).toContainText('Шапкина А.А.');
+    await expect(lessonBtn).toContainText('08:40–10:05');
+    await expect(lessonBtn).not.toContainText('Кабинет');
+    await expect(lessonBtn).not.toContainText('Шапкина А.А.');
+    const visibleOrder = await lessonBtn.locator('span').allTextContents();
+    expect(visibleOrder.slice(0, 3)).toEqual(['Пара 1', 'История', '08:40–10:05']);
 
     // Открытие с клавиатуры (Enter), фокус — на заголовке диалога.
     await lessonBtn.focus();
@@ -147,7 +150,7 @@ test.describe('Интерфейс: неделя, диалог, клавиату�
       await expect(page.locator('#week-section')).toBeVisible();
       await measure('неделя');
 
-      await page.getByRole('button', { name: /Пара 1 ·/ }).first().click();
+      await page.getByRole('button', { name: /Пара 1 / }).first().click();
       await expect(page.locator('#lesson-dialog')).toBeVisible();
       await measure('диалог');
       await page.keyboard.press('Escape');

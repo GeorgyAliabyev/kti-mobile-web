@@ -7,6 +7,7 @@ import {
   makeDoc,
   makeWeek,
   makeEntry,
+  openStatusDetails,
 } from './helpers.mjs';
 
 test.use({ timezoneId: 'Europe/Moscow' });
@@ -55,6 +56,7 @@ test.describe('Ошибки, сохранённые данные и обновл
     await routeSchedule(page, (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '{broken' }),
     );
+    await openStatusDetails(page);
     await page.locator('#check-update').click();
     await expect(page.locator('#update-message')).toContainText('повреждён или не прошёл проверку');
     await expect(page.locator('#update-message')).toContainText('Показано сохранённое расписание');
@@ -75,6 +77,7 @@ test.describe('Ошибки, сохранённые данные и обновл
     await seedSettings(page);
     await page.goto('./');
     await expect(page.locator('#live-block')).toContainText('История');
+    await openStatusDetails(page);
 
     const olderWeek = makeWeek('2026-12-21', '2026-12-26', [
       makeEntry({ subject: 'Старый предмет', entryId: 'Т-23|2026-12-21|1|' }),
@@ -112,6 +115,7 @@ test.describe('Ошибки, сохранённые данные и обновл
 
 test.describe('Офлайн и обновление service worker', () => {
   test('офлайн после первого запуска: сохранённое расписание открывается из кэша', async ({ page, context }) => {
+    await page.clock.setFixedTime(new Date('2026-12-20T09:00:00Z'));
     await seedSettings(page);
     await page.goto('./');
     await expect(page.locator('#live-block')).toContainText('История');

@@ -46,14 +46,15 @@ test.describe('Первый запуск и мастер настройки гр
     await page.locator('#group-select').selectOption('Бух-11');
     await expect(page.locator('#group-select')).toHaveValue('Бух-11');
 
-    await page.locator('input[name="view-mode"][value="week"]').check();
+    await page.locator('#mode-toggle').click();
+    await expect(page.locator('#mode-toggle')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#week-section')).toBeVisible();
     await expect(page.locator('#live-section')).toBeHidden();
     await expect(page.locator('#week-title')).toContainText('21.12.2026–26.12.2026');
 
     await page.reload();
     await expect(page.locator('#group-select')).toHaveValue('Бух-11');
-    await expect(page.locator('input[name="view-mode"][value="week"]')).toBeChecked();
+    await expect(page.locator('#mode-toggle')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#week-section')).toBeVisible();
 
     await page.locator('#nav-settings').click();

@@ -110,3 +110,11 @@ export function makeDoc(active, next = null, overrides = {}) {
 }
 
 export const MONDAY_0922_MSK = new Date('2026-12-21T06:22:30Z');
+
+// Раскрыть свёрнутый блок «Состояние данных» (там же кнопка «Проверить обновление»).
+export async function openStatusDetails(page) {
+  const details = page.locator('#status-details');
+  const isOpen = await details.evaluate((node) => node.open);
+  if (!isOpen) await page.locator('#status-details summary').click();
+  await expect(details).toHaveAttribute('open', '');
+}
