@@ -792,11 +792,15 @@ function createLessonButton(entry) {
   return btn;
 }
 
-function createLiveLessonButton(entry) {
+function createLiveLessonButton(entry, statusNode = null) {
   const btn = el('button', 'live-lesson lesson-card');
   btn.type = 'button';
   btn.setAttribute('aria-haspopup', 'dialog');
   appendLessonSummary(btn, entry);
+  if (statusNode) {
+    btn.appendChild(document.createTextNode(' '));
+    btn.appendChild(statusNode);
+  }
   btn.addEventListener('click', () => openLessonDialog(entry, btn, { live: true }));
   return btn;
 }
@@ -851,8 +855,7 @@ function renderWeekSection(eff, group) {
 function buildCurrentDynamics(item, nowMs) {
   const e = item.entry;
   const mins = runningMinutes(item.startMs, nowMs);
-  const line = el('p', 'live-countdown');
-  line.setAttribute('aria-hidden', 'true');
+  const line = el('span', 'live-countdown');
   line.appendChild(document.createTextNode('Идёт уже '));
   const runSpan = el('span', '', `${mins} ${minutesWord(mins)}`);
   runSpan.dataset.dyn = 'running';
@@ -868,9 +871,8 @@ function buildCurrentDynamics(item, nowMs) {
 }
 
 function buildNextDynamics(entry, startsAt, nowMs) {
-  const line = el('p', 'live-countdown');
-  line.setAttribute('aria-hidden', 'true');
-  line.appendChild(document.createTextNode('До начала: '));
+  const line = el('span', 'live-countdown');
+  line.appendChild(document.createTextNode('Начнётся '));
   const span = el('span', '', formatCountdown(startsAt - nowMs));
   span.dataset.dyn = 'countdown';
   span.dataset.entry = entry.entryId;
@@ -887,13 +889,13 @@ function renderLiveBlock(live, now, todayKey) {
 
   if (live.kind === 'current') {
     for (const item of live.current) {
-      block.appendChild(createLiveLessonButton(item.entry));
-      block.appendChild(buildCurrentDynamics(item, nowMs));
+      block.appendChild(createLiveLessonButton(item.entry, buildCurrentDynamics(item, nowMs)));
     }
   } else if (live.kind === 'next') {
     for (const item of live.next) {
-      block.appendChild(createLiveLessonButton(item.entry));
-      block.appendChild(buildNextDynamics(item.entry, live.startsAt, nowMs));
+      block.appendChild(
+        createLiveLessonButton(item.entry, buildNextDynamics(item.entry, live.startsAt, nowMs)),
+      );
     }
   } else if (live.kind === 'unknown-today') {
     for (const e of live.unknownToday) block.appendChild(createLiveLessonButton(e));
@@ -969,7 +971,11 @@ function describeLiveState(live) {
       (t) =>
         `${subjectWithSubgroup(t.entry)}, ${formatDayHeading(t.entry.date)}, ${entryTimeRange(t.entry)}`,
     );
-    return `Сейчас занятий нет. Следующее занятие: ${items.join('; ')}.`;
+    const startsIn =
+      typeof live.startsAt === 'number'
+        ? ` Начнётся ${formatCountdown(live.startsAt - Date.now())}.`
+        : '';
+    return `Сейчас занятий нет. Следующее занятие: ${items.join('; ')}.${startsIn}`;
   }
   if (live.kind === 'unknown-today' || live.kind === 'unknown-future') {
     const items = live.unknownLessons.map((e) => subjectWithSubgroup(e));

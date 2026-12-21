@@ -531,11 +531,15 @@ legend {
 }
 
 .live-block .live-countdown {
-  margin: 0.2rem 0 0.75rem;
+  margin: 0.35rem 0 0;
 }
 
 .live-block .live-countdown:last-child {
   margin-bottom: 0;
+}
+
+.lesson-card .live-countdown span {
+  display: inline;
 }
 
 .lesson-list {

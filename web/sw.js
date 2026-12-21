@@ -5,7 +5,7 @@
  * Новая версия ждёт подтверждения пользователя (кнопка «Обновить приложение»),
  * без внезапной перезагрузки и без потери данных.
  */
-const SHELL_VERSION = '1.0.1';
+const SHELL_VERSION = '1.0.2';
 const CACHE_PREFIX = 'kti-shell-';
 const CACHE_NAME = `${CACHE_PREFIX}${SHELL_VERSION}`;
 const SHELL_ASSETS = [
