@@ -11,6 +11,7 @@ import {
   weekdayOfDateKey,
   formatDateRu,
   formatDayHeading,
+  formatDayHeadingRelative,
   formatRange,
   formatMoscowDateTime,
   pluralRu,
@@ -67,6 +68,20 @@ test('форматирование дат по-русски', () => {
   assert.equal(formatDayHeading('2026-12-21'), 'Понедельник, 21 декабря');
   assert.equal(formatDayHeading('2026-12-26'), 'Суббота, 26 декабря');
   assert.equal(formatRange('2026-12-21', '2026-12-26'), '21.12.2026–26.12.2026');
+  assert.equal(
+    formatDayHeadingRelative('2026-12-21', '2026-12-21'),
+    'Сегодня: понедельник, 21 декабря',
+  );
+  assert.equal(
+    formatDayHeadingRelative('2026-12-22', '2026-12-21'),
+    'Завтра: вторник, 22 декабря',
+  );
+  assert.equal(
+    formatDayHeadingRelative('2026-12-28', '2026-12-26'),
+    'Ближайший учебный день: понедельник, 28 декабря',
+  );
+  assert.equal(formatDayHeadingRelative('2026-12-21', '2026-12-20'), 'Завтра: понедельник, 21 декабря');
+  assert.equal(formatDayHeadingRelative('', '2026-12-21'), '');
   // 15:05 UTC = 18:05 MSK
   assert.equal(formatMoscowDateTime('2026-12-20T15:05:00Z'), '20.12.2026, 18:05');
   // 22:10 UTC = 01:10 MSK следующего дня

@@ -29,10 +29,10 @@ test.describe('Живой блок, ACTIVE/NEXT и неизвестное вре
     // На главной — только номер пары, предмет и время; кабинет, этаж и преподаватель — в диалоге.
     await expect(block).not.toContainText('Кабинет');
     await expect(block).not.toContainText('Шапкина А.А.');
-    await expect(page.locator('#today-title')).toContainText('Сегодня: понедельник, 21 декабря');
-    // Текущая пара не повторяется ещё раз в списке «Сегодня».
-    await expect(page.locator('#today-list')).not.toContainText('История');
-    await expect(page.locator('#today-list')).toContainText('ОАиП');
+    await expect(page.locator('#day-title')).toContainText('Сегодня: понедельник, 21 декабря');
+    // Текущая пара не повторяется ещё раз в списке дня.
+    await expect(page.locator('#day-list')).not.toContainText('История');
+    await expect(page.locator('#day-list')).toContainText('ОАиП');
 
     await liveBtn.click();
     const dialog = page.locator('#lesson-dialog');
@@ -59,6 +59,10 @@ test.describe('Живой блок, ACTIVE/NEXT и неизвестное вре
     ).toBeVisible();
     await expect(page.locator('#live-region-announce')).toContainText('Сейчас занятий нет. Следующее занятие: ОАиП, Понедельник, 21 декабря, 10:15–11:40.');
     await expect(page.locator('#live-region-announce')).toContainText('Начнётся через 10 минут.');
+    // Список дня перестроился вслед за живым блоком: ОАиП теперь сверху, История вернулась в список.
+    await expect(page.locator('#day-title')).toContainText('Сегодня: понедельник, 21 декабря');
+    await expect(page.locator('#day-list')).toContainText('История');
+    await expect(page.locator('#day-list')).not.toContainText('ОАиП');
 
     // Ровно начало второй пары.
     await page.clock.setFixedTime(new Date('2026-12-21T07:15:00Z')); // 10:15 MSK
@@ -82,6 +86,10 @@ test.describe('Живой блок, ACTIVE/NEXT и неизвестное вре
     await expect(page.locator('#live-block')).toContainText('История');
     await expect(page.locator('#live-title')).toContainText('Понедельник, 21 декабря');
     await expect(page.locator('#live-block')).toContainText('Начнётся через');
+    // Воскресенье — выходной, список пар показывает ближайший учебный день (понедельник).
+    await expect(page.locator('#day-title')).toHaveText('Завтра: понедельник, 21 декабря');
+    await expect(page.locator('#day-list')).toContainText('ОАиП');
+    await expect(page.locator('#day-list')).not.toContainText('История');
 
     // Воскресенье 27.12: активная неделя завершилась, NEXT нет — честно показываем устаревание.
     await page.clock.setFixedTime(new Date('2026-12-27T09:00:00Z'));
@@ -90,6 +98,29 @@ test.describe('Живой блок, ACTIVE/NEXT и неизвестное вре
     await expect(page.locator('#stale-notice')).toContainText('21.12.2026–26.12.2026');
     await expect(page.locator('#live-block')).toContainText('Новое расписание ещё не получено');
     await expect(page.locator('#live-block')).not.toContainText('Начнётся');
+    await expect(page.locator('#day-title')).toBeHidden();
+  });
+
+  test('после последней пары сегодня список пар сам переключается на завтра', async ({ page }) => {
+    // Понедельник 14:00 MSK (11:00 UTC): все пары дня закончились (последняя — до 13:25).
+    await page.clock.setFixedTime(new Date('2026-12-21T11:00:00Z'));
+    await seedSettings(page);
+    await page.goto('./');
+
+    await expect(page.locator('#live-title')).toHaveText('Следующее занятие — Вторник, 22 декабря');
+    await expect(page.locator('#live-block')).toContainText('ОАиП');
+    await expect(page.locator('#live-block')).toContainText('Начнётся через');
+    await expect(page.locator('#day-title')).toHaveText('Завтра: вторник, 22 декабря');
+    const dayList = page.locator('#day-list');
+    await expect(dayList).toContainText('ЭВМ');
+    await expect(dayList).toContainText('Инф.технологии');
+    // Сегодняшние пары и уже показанная сверху первая пара завтра не дублируются.
+    await expect(dayList).not.toContainText('История');
+    await expect(dayList).not.toContainText('ОАиП');
+
+    // Ровно в момент окончания последней пары дня (13:25 MSK = 10:25 UTC) список уже на завтра.
+    await page.clock.setFixedTime(new Date('2026-12-21T10:25:00Z'));
+    await expect(page.locator('#day-title')).toHaveText('Завтра: вторник, 22 декабря');
   });
 
   test('неизвестное время: явное сообщение без выдуманного счётчика', async ({ page }) => {
@@ -204,6 +235,18 @@ test.describe('Живой блок, ACTIVE/NEXT и неизвестное вре
           teacher: 'Сидорова С.С.',
           entryId: 'Т-23|2026-12-28|1|',
         }),
+        makeEntry({
+          date: '2026-12-28',
+          dayIndex: 1,
+          dayName: 'Понедельник',
+          lessonNumber: 2,
+          startTime: '10:15',
+          endTime: '11:40',
+          subject: 'Литература',
+          room: '204',
+          teacher: 'Сидорова С.С.',
+          entryId: 'Т-23|2026-12-28|2|',
+        }),
       ],
       { changedAt: '2026-12-20T09:00:00Z' },
     );
@@ -217,6 +260,10 @@ test.describe('Живой блок, ACTIVE/NEXT и неизвестное вре
     await expect(page.locator('#live-block')).toContainText('Русский язык');
     await expect(page.locator('#live-title')).toContainText('Понедельник, 28 декабря');
     await expect(page.locator('#live-block')).toContainText('Начнётся через');
+    // После субботы список пар показывает ближайший учебный день — понедельник следующей недели.
+    await expect(page.locator('#day-title')).toHaveText('Ближайший учебный день: понедельник, 28 декабря');
+    await expect(page.locator('#day-list')).toContainText('Литература');
+    await expect(page.locator('#day-list')).not.toContainText('Русский язык');
     await expect(page.locator('#status-lessons-changed')).toHaveText('20.12.2026, 12:00');
 
     await page.locator('#mode-toggle').click();

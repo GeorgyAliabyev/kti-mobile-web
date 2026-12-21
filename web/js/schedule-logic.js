@@ -264,6 +264,20 @@ export function computeLiveState(doc, group, now = new Date()) {
   };
 }
 
+// Дата, чьё расписание показывать списком под живым блоком:
+// пока сегодня ещё есть занятия — сегодня; после окончания всех пар сегодня —
+// день следующей пары (завтра или ближайший учебный день); когда занятий
+// больше нет (none) — списка нет.
+export function dayListDateFor(live, todayKey) {
+  if (!live) return null;
+  if (live.kind === 'next' && Array.isArray(live.next) && live.next.length > 0) {
+    return live.next[0].entry.date;
+  }
+  if (live.kind === 'unknown-future' && live.unknownDate) return live.unknownDate;
+  if (live.kind === 'current' || live.kind === 'unknown-today') return todayKey;
+  return null;
+}
+
 // Минуты, прошедшие с начала занятия (целые, минимум 0).
 export function runningMinutes(startMs, nowMs) {
   if (startMs === null || nowMs <= startMs) return 0;

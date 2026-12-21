@@ -135,6 +135,18 @@ export function formatDayHeading(dateKey) {
   return `${name}, ${d.day} ${MONTHS_GENITIVE[d.month - 1]}`;
 }
 
+// Заголовок списка пар выбранного дня относительно сегодняшнего:
+// «Сегодня: понедельник, 21 декабря», «Завтра: вторник, 22 декабря»,
+// «Ближайший учебный день: понедельник, 28 декабря».
+export function formatDayHeadingRelative(dateKey, todayKey) {
+  const heading = formatDayHeading(dateKey);
+  if (!heading) return '';
+  const lower = `${heading.charAt(0).toLowerCase()}${heading.slice(1)}`;
+  if (todayKey && dateKey === todayKey) return `Сегодня: ${lower}`;
+  if (todayKey && dateKey === addDaysToDateKey(todayKey, 1)) return `Завтра: ${lower}`;
+  return `Ближайший учебный день: ${lower}`;
+}
+
 export function formatRange(weekStart, weekEnd) {
   if (!isValidDateKey(weekStart) || !isValidDateKey(weekEnd)) return '';
   return `${formatDateRu(weekStart)}–${formatDateRu(weekEnd)}`;

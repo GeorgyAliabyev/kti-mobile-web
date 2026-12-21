@@ -7,7 +7,7 @@ import {
   makeDoc,
   makeWeek,
   makeEntry,
-  openStatusDetails,
+  MONDAY_0922_MSK,
 } from './helpers.mjs';
 
 test.use({ timezoneId: 'Europe/Moscow' });
@@ -26,6 +26,7 @@ async function waitForServiceWorkerControl(page) {
 test.describe('Ошибки, сохранённые данные и обновление', () => {
   test.use({ serviceWorkers: 'block' });
   test('ошибка сервера: осмысленное сообщение, «Повторить» и восстановление', async ({ page }) => {
+    await page.clock.setFixedTime(MONDAY_0922_MSK);
     await seedSettings(page);
     await routeSchedule(page, (route) =>
       route.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' }),
@@ -48,6 +49,7 @@ test.describe('Ошибки, сохранённые данные и обновл
   });
 
   test('повреждённый JSON и несовместимая версия: кэш не затирается, ошибка понятна', async ({ page }) => {
+    await page.clock.setFixedTime(MONDAY_0922_MSK);
     await seedSettings(page);
     await page.goto('./');
     await expect(page.locator('#live-block')).toContainText('История');
@@ -56,7 +58,9 @@ test.describe('Ошибки, сохранённые данные и обновл
     await routeSchedule(page, (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '{broken' }),
     );
-    await openStatusDetails(page);
+    // Кнопка «Проверить обновление» видна сразу, без раскрытия «Состояния данных».
+    await expect(page.locator('#status-details')).not.toHaveAttribute('open', '');
+    await expect(page.locator('#check-update')).toBeVisible();
     await page.locator('#check-update').click();
     await expect(page.locator('#update-message')).toContainText('повреждён или не прошёл проверку');
     await expect(page.locator('#update-message')).toContainText('Показано сохранённое расписание');
@@ -74,10 +78,10 @@ test.describe('Ошибки, сохранённые данные и обновл
   });
 
   test('более ранняя версия на сервере не откатывает сохранённые данные', async ({ page }) => {
+    await page.clock.setFixedTime(MONDAY_0922_MSK);
     await seedSettings(page);
     await page.goto('./');
     await expect(page.locator('#live-block')).toContainText('История');
-    await openStatusDetails(page);
 
     const olderWeek = makeWeek('2026-12-21', '2026-12-26', [
       makeEntry({ subject: 'Старый предмет', entryId: 'Т-23|2026-12-21|1|' }),
@@ -140,6 +144,7 @@ test.describe('Офлайн и обновление service worker', () => {
     const marker = '/tmp/kti-e2e-sw-toggle';
     fs.rmSync(marker, { force: true });
     try {
+      await page.clock.setFixedTime(MONDAY_0922_MSK);
       await seedSettings(page);
       await page.goto('http://127.0.0.1:8093/');
       await expect(page.locator('#live-block')).toContainText('История');

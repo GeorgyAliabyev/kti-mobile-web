@@ -81,6 +81,7 @@ test.describe('Интерфейс: неделя, диалог, клавиату�
   });
 
   test('клавиатура: skip-link, видимый фокус, навигация по разделам', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-21T06:22:30Z'));
     await seedSettings(page);
     await page.goto('./');
     await expect(page.locator('#live-block')).toContainText('История');

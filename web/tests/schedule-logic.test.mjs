@@ -6,6 +6,7 @@ import {
   resolveEffectiveWeeks,
   entriesForGroup,
   computeLiveState,
+  dayListDateFor,
   floorInfo,
   weekDays,
   liveStateKey,
@@ -242,6 +243,37 @@ test('живое состояние: после последнего, следу
   live = computeLiveState(doc(week1, week2), 'Т-23', at('2027-01-03T09:00:00Z'));
   assert.equal(live.kind, 'none');
   assert.equal(live.stale, true);
+});
+
+test('дата списка пар: сегодня, пока сегодня есть занятия; после всех пар — следующий учебный день', () => {
+  const d = doc(week1, week2);
+  // понедельник 09:00 MSK — идёт занятие, список на сегодня
+  let live = computeLiveState(d, 'Т-23', at('2026-12-21T06:00:00Z'));
+  assert.equal(dayListDateFor(live, '2026-12-21'), '2026-12-21');
+  // понедельник 10:05 MSK — перемена, следующая пара ещё сегодня
+  live = computeLiveState(d, 'Т-23', at('2026-12-21T07:05:00Z'));
+  assert.equal(dayListDateFor(live, '2026-12-21'), '2026-12-21');
+  // понедельник 11:50 MSK — все пары дня закончились, список на вторник
+  live = computeLiveState(d, 'Т-23', at('2026-12-21T08:50:00Z'));
+  assert.equal(live.kind, 'next');
+  assert.equal(dayListDateFor(live, '2026-12-21'), '2026-12-22');
+  // суббота после последней пары — ближайший учебный день следующей недели
+  live = computeLiveState(d, 'Т-23', at('2026-12-26T13:46:00Z'));
+  assert.equal(dayListDateFor(live, '2026-12-26'), '2026-12-28');
+  // воскресенье — без пары — ближайший учебный день понедельник
+  live = computeLiveState(d, 'Т-23', at('2026-12-27T09:00:00Z'));
+  assert.equal(dayListDateFor(live, '2026-12-27'), '2026-12-28');
+  // занятий больше нет — списка нет
+  live = computeLiveState(d, 'Т-23', at('2027-01-03T09:00:00Z'));
+  assert.equal(live.kind, 'none');
+  assert.equal(dayListDateFor(live, '2027-01-03'), null);
+  // занятие с неизвестным временем в будущем — список на его дату
+  const w = makeWeek('2026-12-21', '2026-12-26', [
+    makeEntry({ date: '2026-12-23', dayIndex: 3, dayName: 'Среда', startTime: null, endTime: null, timeOriginal: '', subject: 'Физкультура' }),
+  ]);
+  live = computeLiveState(doc(w), 'Т-23', at('2026-12-21T09:00:00Z'));
+  assert.equal(live.kind, 'unknown-future');
+  assert.equal(dayListDateFor(live, '2026-12-21'), '2026-12-23');
 });
 
 test('неизвестное время: явное состояние без выдуманного счётчика', () => {

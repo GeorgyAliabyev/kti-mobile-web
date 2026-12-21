@@ -74,6 +74,11 @@ test.describe('Доступность (автоматически: axe-core + с
       csp: true,
     });
 
+    // «Проверить обновление» — отдельная видимая кнопка, не внутри свёрнутого блока.
+    await expect(page.locator('#status-details')).not.toHaveAttribute('open', '');
+    await expect(page.locator('#check-update')).toBeVisible();
+    await expect(page.locator('#status-details #check-update')).toHaveCount(0);
+
     await page.locator('#status-details summary').click();
     await expect(page.locator('#status-details')).toHaveAttribute('open', '');
     await runAxe(page, 'состояние данных');

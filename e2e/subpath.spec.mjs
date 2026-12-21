@@ -14,6 +14,7 @@ test.describe('Подпапка GitHub Pages /kti-mobile-web/', () => {
       }
     });
 
+    await page.clock.setFixedTime(new Date('2026-12-21T06:22:30Z'));
     await page.goto(SUBPATH);
     await expect(page.locator('#view-disclaimer')).toBeVisible();
     await acceptAndPassWizard(page, { group: 'Т-23' });

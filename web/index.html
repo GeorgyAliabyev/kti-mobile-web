@@ -75,6 +75,7 @@
               <select id="group-select" aria-label="Учебная группа"></select>
             </div>
             <button id="mode-toggle" type="button" class="mode-toggle" aria-pressed="false">Вся неделя</button>
+            <button id="check-update" type="button" class="check-update">Проверить обновление</button>
           </div>
 
           <p id="update-message" class="notice status-message" role="status" aria-live="polite" hidden></p>
@@ -102,9 +103,6 @@
             </dl>
             <p id="status-source" class="muted" hidden></p>
             <p id="status-message" class="muted" hidden></p>
-            <div class="actions">
-              <button id="check-update" type="button">Проверить обновление</button>
-            </div>
           </details>
 
           <div id="live-region-announce" class="visually-hidden" role="status" aria-live="polite"></div>
@@ -114,8 +112,8 @@
             <p id="live-future-note" class="notice info" hidden></p>
             <div id="live-block" class="live-block"></div>
             <p id="live-unknown-today" class="notice info" hidden></p>
-            <h2 id="today-title" hidden>Сегодня</h2>
-            <div id="today-list"></div>
+            <h2 id="day-title" hidden>Сегодня</h2>
+            <div id="day-list"></div>
           </section>
 
           <section id="week-section" aria-labelledby="week-title" hidden>
@@ -152,7 +150,7 @@
 
         <section class="card" id="about" aria-labelledby="about-title">
           <h3 id="about-title">О приложении</h3>
-          <p><strong>КТИ Мобайл</strong> — веб-версия 1.0.2. Независимое неофициальное приложение для просмотра расписания занятий.</p>
+          <p><strong>КТИ Мобайл</strong> — веб-версия 1.0.3. Независимое неофициальное приложение для просмотра расписания занятий.</p>
           <p>Данные публикуются автоматически из открытого PDF на официальном сайте техникума. Сайт проверяется примерно каждые 15 минут; возможна задержка, приложение не обещает обновление в реальном времени.</p>
           <p><a href="https://kalachteh.ru/raspisanie" target="_blank" rel="noopener noreferrer">Официальное расписание на сайте техникума</a></p>
           <h4>Установка на iPhone</h4>

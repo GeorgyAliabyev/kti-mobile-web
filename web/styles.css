@@ -253,6 +253,10 @@ main:focus-visible {
   font-weight: 700;
 }
 
+.check-update {
+  width: 100%;
+}
+
 .mode-toggle[aria-pressed="true"] {
   background: var(--accent-soft);
   border-color: var(--accent);

@@ -16,6 +16,7 @@ import {
   moscowDateKey,
   formatDateRu,
   formatDayHeading,
+  formatDayHeadingRelative,
   formatRange,
   formatMoscowDateTime,
   minutesWord,
@@ -26,6 +27,7 @@ import {
   resolveEffectiveWeeks,
   entriesForGroup,
   computeLiveState,
+  dayListDateFor,
   weekDays,
   floorInfo,
   subgroupLabel,
@@ -74,6 +76,7 @@ const state = {
   renderedLiveGroup: null,
   renderedDocGen: null,
   renderedTodayKey: null,
+  renderedDayKey: null,
   tickTimer: null,
   pollTimer: null,
   lastCheckStartedAt: 0,
@@ -929,32 +932,45 @@ function renderUnknownToday(live) {
   }
 }
 
-function renderTodayList(eff, group, todayKey, excludeIds) {
-  const title = $('today-title');
-  const container = $('today-list');
+function entriesForDay(eff, group, dateKey) {
+  const weeks = [];
+  if (eff && eff.primary) weeks.push(eff.primary);
+  if (
+    eff &&
+    eff.upcoming &&
+    (!eff.primary || eff.upcoming.weekStart !== eff.primary.weekStart)
+  ) {
+    weeks.push(eff.upcoming);
+  }
+  const out = [];
+  for (const week of weeks) {
+    if (dateKey < week.weekStart || dateKey > week.weekEnd) continue;
+    out.push(...entriesForGroup(week, group).filter((e) => e.date === dateKey));
+  }
+  return out;
+}
+
+function renderDayList(eff, group, dayKey, todayKey, excludeIds) {
+  const title = $('day-title');
+  const container = $('day-list');
   clear(container);
-  const primary = eff.primary;
-  let entries = [];
-  if (primary && primary.weekStart <= todayKey && todayKey <= primary.weekEnd) {
-    entries = entriesForGroup(primary, group).filter((e) => e.date === todayKey);
+  if (!dayKey) {
+    title.textContent = '';
+    title.hidden = true;
+    return;
   }
+  let entries = entriesForDay(eff, group, dayKey);
   if (entries.length > 0 && excludeIds && excludeIds.size > 0) {
-    const remaining = entries.filter((e) => !excludeIds.has(e.entryId));
-    if (remaining.length === 0) {
-      title.textContent = '';
-      title.hidden = true;
-      return;
-    }
-    entries = remaining;
+    entries = entries.filter((e) => !excludeIds.has(e.entryId));
   }
-  const heading = formatDayHeading(todayKey);
-  title.textContent = `Сегодня: ${heading.charAt(0).toLowerCase()}${heading.slice(1)}`;
-  title.hidden = false;
   if (entries.length === 0) {
-    container.appendChild(el('p', 'day-empty', 'Сегодня занятий нет.'));
-  } else {
-    container.appendChild(buildLessonList(entries));
+    title.textContent = '';
+    title.hidden = true;
+    return;
   }
+  title.textContent = formatDayHeadingRelative(dayKey, todayKey);
+  title.hidden = false;
+  container.appendChild(buildLessonList(entries));
 }
 
 function describeLiveState(live) {
@@ -1051,11 +1067,13 @@ function renderLiveSection(now, { fromTick = false } = {}) {
     live.next.forEach((t) => shownIds.add(t.entry.entryId));
   } else if (live.kind === 'unknown-today') {
     live.unknownToday.forEach((e) => shownIds.add(e.entryId));
+  } else if (live.kind === 'unknown-future') {
+    live.unknownLessons.forEach((e) => shownIds.add(e.entryId));
   }
-  if (!fromTick || state.renderedTodayKey !== todayKey || prevGroup !== group) {
-    renderTodayList(eff, group, todayKey, shownIds);
-  }
+  const dayKey = dayListDateFor(live, todayKey);
+  renderDayList(eff, group, dayKey, todayKey, shownIds);
   state.renderedTodayKey = todayKey;
+  state.renderedDayKey = dayKey;
   updateDialogLive(now);
 
   const sameContext = prevGroup === group;
